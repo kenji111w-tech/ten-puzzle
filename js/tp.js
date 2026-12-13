@@ -76,7 +76,8 @@
     render();
   }
   function taNext() {
-    var list = POOL[String(taLevel)];
+    // 中級：4問に1問くらいは ÷ を使わずに解ける問題（初級の問題）もまぜる（÷ が要るとわからないように）
+    var list = POOL[String(taLevel === 2 && Math.random() < 0.25 ? 1 : taLevel)];
     var s;
     do { s = list[Math.floor(Math.random() * list.length)]; } while (S.seenSet[s] && Object.keys(S.seenSet).length < list.length);
     S.seenSet[s] = 1;
@@ -457,8 +458,8 @@
     hero: heroHTML(),
     startLabel: 'タイムアタック',
     readyExtra: '<div class="tp-level" role="radiogroup" aria-label="タイムアタックの むずかしさ">' +
-      '<button class="tp-lv" data-lv="1" role="radio">初級<small>＋−× で解ける</small></button>' +
-      '<button class="tp-lv" data-lv="2" role="radio">中級<small>÷ が鍵</small></button></div>' +
+      '<button class="tp-lv" data-lv="1" role="radio">初級<small>＋−×</small></button>' +
+      '<button class="tp-lv" data-lv="2" role="radio">中級<small>＋−×÷</small></button></div>' +
       '<div class="tp-ready-btns"><button class="btn" id="open-daily"><b>今日の1問</b><small id="daily-sub"></small></button>' +
       '<button class="btn" id="open-stages"><b>難問集</b><small id="stages-sub"></small></button></div>',
     onPaintReady: function () {
