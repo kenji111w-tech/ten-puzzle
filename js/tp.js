@@ -452,6 +452,8 @@
     modes: MODES,
     mode: function () { return playMode; },
     catch: '4つの数と ＋−×÷ で、10 を作る',
+    kyuTut: '4つの 数を くみあわせて、10 を 作ろう',
+    kyuResult: function (r) { return r.rec.score > 0 ? 'おつかれさま！ 10 が 作れたね' : 'おつかれさま！ つぎは 1問 めざそう'; },
     hero: heroHTML(),
     startLabel: 'タイムアタック',
     readyExtra: '<div class="tp-level" role="radiogroup" aria-label="タイムアタックの むずかしさ">' +
