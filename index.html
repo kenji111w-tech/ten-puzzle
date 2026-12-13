@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>メイクテン — テンパズル</title>
+<meta name="description" content="4つの数字と ＋−×÷ で 10 を作る。途中の分数も そのまま正確に。2分のタイムアタック、難問集、今日の1問。">
+<meta name="theme-color" content="#0e110d">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="メイクテン">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" sizes="180x180" href="icons/icon-180.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+<link rel="stylesheet" href="css/common.css">
+<link rel="stylesheet" href="css/game.css">
+<link rel="stylesheet" href="css/theme.css">
+<link rel="stylesheet" href="css/tp.css">
+</head>
+<body>
+<section class="screen wrap" id="scr-ready"></section>
+
+<section class="screen tp-play" id="scr-play" hidden>
+  <div class="tp-top">
+    <button class="iconbtn" id="quit" aria-label="中断">中断</button>
+    <div class="tp-title"><b id="tp-name">タイムアタック</b><small id="tp-sub"></small></div>
+    <div class="tp-right"><b id="tp-time">2:00</b><small id="tp-right-sub"></small></div>
+  </div>
+  <div class="timebar" id="tp-timebar"><i id="tp-timefill"></i></div>
+  <div class="tp-goal"><span>4つの数で</span><b>10</b><span>を作る</span></div>
+  <div class="tp-cards" id="tp-cards"></div>
+  <div class="tp-ops" id="tp-ops">
+    <button class="tp-op" data-op="+" aria-label="たす">＋</button>
+    <button class="tp-op" data-op="-" aria-label="ひく">−</button>
+    <button class="tp-op" data-op="*" aria-label="かける">×</button>
+    <button class="tp-op" data-op="/" aria-label="わる">÷</button>
+  </div>
+  <ol class="tp-steps" id="tp-steps" aria-label="計算の手順"></ol>
+  <p class="tp-status" id="tp-status" aria-live="polite"></p>
+  <div class="tp-ctrl">
+    <button class="btn" id="tp-undo">1手戻す</button>
+    <button class="btn" id="tp-reset">やり直し</button>
+    <button class="btn" id="tp-give">降参</button>
+  </div>
+  <div class="tp-answer" id="tp-answer" hidden></div>
+</section>
+
+<section class="screen wrap" id="scr-result" hidden></section>
+
+<div id="modals"></div>
+
+<script>window.HM_APP = { id: 'ten10', key: 'ten-puzzle.v1' };</script>
+<script src="js/core.js"></script>
+<script src="js/games.js"></script>
+<script src="js/sound.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/shell.js"></script>
+<script src="js/tp-logic.js"></script>
+<script src="js/stages.js"></script>
+<script src="js/tp.js"></script>
+</body>
+</html>
