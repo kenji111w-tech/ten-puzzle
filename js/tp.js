@@ -280,6 +280,7 @@
       stats: [[n + '<small>問</small>', '作った10', 'res-made'], [passes + '<small>回</small>', 'パス', 'res-pass'],
         [n ? (C.TIME / n).toFixed(1) + '<small>秒</small>' : '—', '1問あたり', 'res-pace']],
       shareLines: ['2分で ' + n + '問' + (passes ? '（パス' + passes + '）' : '')],
+      cardLines: ['タイムアタック ' + TP.LEVELS[taLevel] + '・2分で ' + n + '問', 'パス ' + passes + '回' + (n ? '・1問あたり ' + (C.TIME / n).toFixed(1) + '秒' : '')].concat(fr ? ['分数を通って 10：' + fr + '問'] : []),
       notes: fr ? ['分数を通って 10 を作った問題：' + fr + '問'] : []
     });
   }
@@ -314,6 +315,8 @@
         [mode === 'stage' ? clearedCount() + '<small>/' + STAGES.length + '</small>' : HM.store.stat(GID, 'dailyCount') + '<small>回</small>', mode === 'stage' ? '難問集' : '今日の1問 通算', 'res-prog']],
       notes: notes,
       shareLines: [(mode === 'daily' ? '今日の1問（' + HM.today() + '）' : '難問集 第' + (idx + 1) + '問') + ' ' + '★★★'.slice(0, st) + '☆☆☆'.slice(0, 3 - st) + '　' + fmtT(total)],
+      cardScore: fmtT(total), cardUnit: '', cardStars: st, cardStarMax: 3,
+      cardLines: [(mode === 'daily' ? '今日の1問' : '難問集 第' + (idx + 1) + '問') + '・' + nums.join(' ') + '・' + TP.LEVELS[lv]].concat(stepsText.slice(0, 3)).concat(gave ? ['答えを見たあとに解いた'] : []),
       afterShow: function () {
         var cmp = $('#res-cmp'); if (cmp) cmp.hidden = true;
         $('#res-num').innerHTML = starHTML;
@@ -542,7 +545,7 @@
 
   /* ---------- テスト用の窓口（遊びには使わない） ---------- */
   window.__tp = {
-    C: C, STAGES: STAGES, POOL: POOL,
+    G: G, C: C, STAGES: STAGES, POOL: POOL,
     state: function () {
       if (!S) return null;
       return { mode: S.mode, nums: P.n.slice(), items: S.items.map(function (x) { return { id: x.id, v: TP.str(x.v), made: x.made }; }), sel: S.sel, op: S.op,
