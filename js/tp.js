@@ -86,7 +86,7 @@
 
   function start(mode, idx) {
     playMode = mode;
-    S = { mode: mode, idx: idx, t0: Date.now(), solved: 0, passes: 0, seenSet: {}, fracSolved: 0, over: false };
+    S = { mode: mode, idx: idx, t0: Date.now(), solved: 0, passes: 0, seenSet: {}, fracSolved: 0, cleanN: 0, clean: null, over: false };
     G.show('scr-play');
     document.body.setAttribute('data-tp', mode.indexOf('ta') === 0 ? 'ta' : 'one');
     $('#tp-timebar').hidden = mode.indexOf('ta') !== 0;
@@ -208,8 +208,32 @@
     HM.sound.play('back'); status('最初に戻しました', ''); render();
   }
 
+  /* ---------- きれいな式（表示だけ。点数・★・記録には入れない） ----------
+     きれいな式 ＝ できた式に かっこが いらない かつ 途中で 分数を 通らない。
+     記号が ぜんぶ ちがう（同じ記号を 2回 使わない）なら ひとこと 足す。 */
+  function cleanInfo(e, usedFrac) {
+    var ops = [];
+    (function walk(x) { if (typeof x === 'number') return; walk(x[0]); ops.push(x[1]); walk(x[2]); })(e);
+    var expr = exprText(e), noParen = expr.indexOf('(') < 0, noFrac = !usedFrac;
+    var distinct = ops.length > 1 && ops.filter(function (o, i) { return ops.indexOf(o) === i; }).length === ops.length;
+    var why = [];
+    if (noParen) why.push('かっこなし');
+    if (noFrac) why.push('分数なし');
+    if (distinct) why.push('記号が ぜんぶ ちがう');
+    return { ok: noParen && noFrac, noParen: noParen, noFrac: noFrac, distinct: distinct, why: why, expr: expr };
+  }
+  function cleanHTML(c, n) {
+    return '<div class="tp-clean" id="res-clean"><span class="tp-clean-b"><i aria-hidden="true">✦</i>きれいな式' + (n ? ' ' + n + '問' : '') + '</span>' +
+      (c ? '<span class="tp-clean-eq">' + HM.esc(c.expr) + ' = 10</span><small>' + HM.esc(c.why.join('・')) + '</small>' : '<small>かっこなし・分数なしで 作れた問題</small>') + '</div>';
+  }
+  function cleanSound() { setTimeout(function () { if (document.getElementById('res-clean')) HM.sound.play('clean'); }, 380); }
+
   function solved() {
     S.locked = true;
+    if (S.items.length === 1) {
+      S.clean = cleanInfo(S.items[0].e, S.usedFrac);
+      if (S.clean.ok && !S.gaveUp) S.cleanN++;
+    }
     var t = Math.round((Date.now() - S.pt0) / 1000);
     HM.store.addStat(GID, 'made', 1);
     if (S.usedFrac) { HM.store.addStat(GID, 'fracMade', 1); S.fracSolved++; }
@@ -270,25 +294,26 @@
   }
   function finishTA() {
     HM.sound.bgmStop();
-    var mode = S.mode, n = S.solved, passes = S.passes, fr = S.fracSolved;
+    var mode = S.mode, n = S.solved, passes = S.passes, fr = S.fracSolved, cn = S.cleanN;
     HM.store.addStat(GID, 'taPlays', 1);
     S = null;
     var rec = { score: n, passes: passes, lv: taLevel, frac: fr };
     G.finish({
       rec: rec, mode: mode,
-      subHTML: '<div class="tp-sub2">タイムアタック ' + TP.LEVELS[taLevel] + '・2分</div>',
+      subHTML: '<div class="tp-sub2">タイムアタック ' + TP.LEVELS[taLevel] + '・2分</div>' + (cn ? cleanHTML(null, cn) : ''),
       stats: [[n + '<small>問</small>', '作った10', 'res-made'], [passes + '<small>回</small>', 'パス', 'res-pass'],
         [n ? (C.TIME / n).toFixed(1) + '<small>秒</small>' : '—', '1問あたり', 'res-pace']],
       shareLines: ['2分で ' + n + '問' + (passes ? '（パス' + passes + '）' : '')],
-      cardLines: ['タイムアタック ' + TP.LEVELS[taLevel] + '・2分で ' + n + '問', 'パス ' + passes + '回' + (n ? '・1問あたり ' + (C.TIME / n).toFixed(1) + '秒' : '')].concat(fr ? ['分数を通って 10：' + fr + '問'] : []),
-      notes: fr ? ['分数を通って 10 を作った問題：' + fr + '問'] : []
+      cardLines: ['タイムアタック ' + TP.LEVELS[taLevel] + '・2分で ' + n + '問', 'パス ' + passes + '回' + (n ? '・1問あたり ' + (C.TIME / n).toFixed(1) + '秒' : '')].concat(cn ? ['✦ きれいな式 ' + cn + '問（かっこなし・分数なし）'] : []).concat(fr ? ['分数を通って 10：' + fr + '問'] : []),
+      notes: fr ? ['分数を通って 10 を作った問題：' + fr + '問'] : [],
+      afterShow: cn ? cleanSound : null
     });
   }
   function finishOne(t) {
     if (!S) return;
     HM.sound.bgmStop();
     var mode = S.mode, idx = S.idx, total = elapsed();
-    var gave = S.gaveUp, usedFrac = S.usedFrac;
+    var gave = S.gaveUp, usedFrac = S.usedFrac, clean = !gave && S.clean && S.clean.ok ? S.clean : null;
     var par = mode === 'stage' ? C.PAR[P.ch - 1] : C.DAILY_PAR;
     var st = gave ? 1 : stars(par, total);
     var prev = mode === 'stage' ? starOf(idx) : 0, improved = false;
@@ -309,15 +334,16 @@
     var extra = '<div class="panel tp-res"><h3>' + (mode === 'daily' ? '今日の1問（' + HM.shortDate(HM.today()) + '）' : '第' + (idx + 1) + '問') + '・' + nums.join(' ') + '・' + TP.LEVELS[lv] + '</h3><ol class="tp-steps big">' + steps + '</ol></div>';
     G.finish({
       rec: { score: st, time: total, lv: lv, stage: mode === 'stage' ? idx + 1 : 0, frac: usedFrac ? 1 : 0, gave: gave ? 1 : 0 }, mode: mode,
-      subHTML: '<div class="tp-sub2">' + fmtT(total) + (usedFrac ? '・分数を通って' : '') + '</div>',
+      subHTML: '<div class="tp-sub2">' + fmtT(total) + (usedFrac ? '・分数を通って' : '') + '</div>' + (clean ? cleanHTML(clean) : ''),
       extraHTML: extra,
       stats: [[fmtT(total), 'タイム', 'res-time'], [TP.LEVELS[lv], 'むずかしさ', 'res-lv'],
         [mode === 'stage' ? clearedCount() + '<small>/' + STAGES.length + '</small>' : HM.store.stat(GID, 'dailyCount') + '<small>回</small>', mode === 'stage' ? '難問集' : '今日の1問 通算', 'res-prog']],
       notes: notes,
       shareLines: [(mode === 'daily' ? '今日の1問（' + HM.today() + '）' : '難問集 第' + (idx + 1) + '問') + ' ' + '★★★'.slice(0, st) + '☆☆☆'.slice(0, 3 - st) + '　' + fmtT(total)],
       cardScore: fmtT(total), cardUnit: '', cardStars: st, cardStarMax: 3,
-      cardLines: [(mode === 'daily' ? '今日の1問' : '難問集 第' + (idx + 1) + '問') + '・' + nums.join(' ') + '・' + TP.LEVELS[lv]].concat(stepsText.slice(0, 3)).concat(gave ? ['答えを見たあとに解いた'] : []),
+      cardLines: [(mode === 'daily' ? '今日の1問' : '難問集 第' + (idx + 1) + '問') + '・' + nums.join(' ') + '・' + TP.LEVELS[lv]].concat(clean ? ['✦ きれいな式 ' + clean.expr + ' = 10（' + clean.why.join('・') + '）'] : []).concat(stepsText.slice(0, 3)).concat(gave ? ['答えを見たあとに解いた'] : []),
       afterShow: function () {
+        if (clean) cleanSound();
         var cmp = $('#res-cmp'); if (cmp) cmp.hidden = true;
         $('#res-num').innerHTML = starHTML;
         $('#again').textContent = mode === 'stage' ? '次の問題（第' + (cursor + 1) + '問）' : 'タイムアタック';
@@ -539,7 +565,8 @@
     nope: function (t, a, tone) { tone(180, t, 0.12, 'square', 0.04); },
     give: function (t, a, tone) { tone(392, t, 0.12, 'sine', 0.06); tone(330, t + 0.1, 0.16, 'sine', 0.05); },
     end: function (t, a, tone) { tone(660, t, 0.2, 'triangle', 0.09); tone(440, t + 0.18, 0.3, 'triangle', 0.08); },
-    solve: function (t, a, tone) { [587.33, 739.99, 880].forEach(function (f, i) { tone(f, t + i * 0.06, 0.24, 'triangle', 0.09); }); }
+    solve: function (t, a, tone) { [587.33, 739.99, 880].forEach(function (f, i) { tone(f, t + i * 0.06, 0.24, 'triangle', 0.09); }); },
+    clean: function (t, a, tone) { tone(1318.5, t, 0.09, 'sine', 0.06); tone(1760, t + 0.08, 0.16, 'sine', 0.05); tone(2093, t + 0.17, 0.22, 'sine', 0.035); }
   });
   HM.sound.setBgm({ bpm: 84, vol: 0.015, chords: [[196.0, 246.94, 293.66], [220.0, 261.63, 329.63], [174.61, 220.0, 261.63], [196.0, 246.94, 293.66]], pattern: [0, 2, 1, 2, 0, 1, 2, 1] });
 
@@ -563,6 +590,7 @@
     },
     /* 解き方（手順）：最初の1つ */
     plan: function () { return TP.search(P.n, {}, 1).found[0]; },
+    clean: function () { return S && S.clean ? S.clean : null; }, cleanInfo: cleanInfo,
     startStage: startStage, startDaily: startDaily, startTA: startTA, daily: daily,
     setT0: function (sec) { if (S) { S.t0 = Date.now() - sec * 1000; S.pt0 = S.t0; } }, stars: stars, progStr: progStr
   };
