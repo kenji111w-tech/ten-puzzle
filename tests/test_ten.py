@@ -296,7 +296,7 @@ def test_modes(browser, base):
     check("中級を選ぶと 保存", stored(pg)["games"]["ten10"]["extra"]["taLevel"] == 2 and "中級" in pg.inner_text("#start"))
     pg.click("#start")
     s = st(pg)
-    check("タイムアタック中級：中級の問題", s["mode"] == "ta2" and "".join(map(str, sorted(s["nums"]))) in pg.evaluate("__tp.POOL['2']"), s)
+    check("タイムアタック中級：中級の問題", s["mode"] == "ta2" and "".join(map(str, sorted(s["nums"]))) in (pg.evaluate("__tp.POOL['2']") + pg.evaluate("__tp.POOL['1']")), s)  # 中級は 4問に1問くらい 初級（÷なし）の問題も まぜる
     for _ in range(3):
         solve_api(pg)
         pg.wait_for_timeout(800)
